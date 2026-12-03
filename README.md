@@ -30,13 +30,15 @@ device chooser:
   32-bit float, and byte 69 holds a float that tracks color temperature in
   kelvin. Everything reads 0 while the lid is closed.
 - **Motion state:** 5-byte event reports. Type `0x03` arrives every 2.5 seconds
-  with byte 4 set to 1 while still and 2 while moving; other values, such as 4,
-  also occur around motion. Type `0x50` marks a change, with a non-zero payload
-  when motion starts. Other types (`0x02`, `0x1D`, `0x36`) are not yet
-  understood. The report descriptor declares report ID 0 (`85 00`), which HID
-  does not allow. Chrome 159 treats it as a real report ID and moves the first
-  byte into `reportId`, while Chrome 161 delivers the whole report, so the page
-  puts a non-zero `reportId` back in front.
+  and whenever the state changes. Byte 4 is 1 while still, 4 while moving right
+  now, and 2 for a few seconds after motion pauses, before it drops back to 1.
+  Holding the laptop perfectly steady in the air also reads as still, so the
+  state tracks movement, not position. Type `0x50` marks a change, with a
+  non-zero payload when motion starts. Other types (`0x02`, `0x1D`, `0x36`) are
+  not yet understood. The report descriptor declares report ID 0 (`85 00`),
+  which HID does not allow. Chrome 159 treats it as a real report ID and moves
+  the first byte into `reportId`, while Chrome 161 delivers the whole report, so
+  the page puts a non-zero `reportId` back in front.
 
 ## Limitations
 

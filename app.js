@@ -276,7 +276,7 @@ function kelvinToRgb(kelvin) {
 // Motion state
 
 const motion = {
-  state: null,
+  active: null,
   movedAt: null,
   pickups: 0,
   connectedAt: null,
@@ -309,18 +309,25 @@ function onMotionReport(event) {
   $('motion', '.quiet').hidden = true;
   const type = data.getUint8(0);
   if (type === 0x03) {
-    // Periodic state: 1 while still, 2 while moving. Other values exist
-    // (4 shows up around motion) and are shown as they are.
+    // Periodic state, also sent when it changes: 1 still, 2 moved recently
+    // and settling, 4 moving right now.
     const value = data.getUint8(4);
-    if (value === 1) setMotion('still');
-    else if (value === 2) setMotion('moving');
-    else setMotion('other', `State ${value}`);
+    if (value in MOTION_STATES) showMotion(MOTION_STATES[value]);
+    else showMotion({ view: 'other', label: `State ${value}` });
   } else if (type === 0x50) {
     // A change of state: a non-zero payload when motion starts.
     const moving = [1, 2, 3, 4].some((i) => data.getUint8(i) !== 0);
-    setMotion(moving ? 'moving' : 'still');
+    showMotion(moving ? MOTION_STATES[4] : MOTION_STATES[1]);
   }
 }
+
+// `view` styles the card, and `active` says whether the laptop counts as in
+// motion for pickups and durations (settling still counts).
+const MOTION_STATES = {
+  1: { view: 'still', label: 'Still', active: false },
+  2: { view: 'settling', label: 'Settling', active: true },
+  4: { view: 'moving', label: 'Moving', active: true },
+};
 
 // Says so when a connected sensor stops reporting, so silence is visible.
 function checkMotionQuiet() {
@@ -334,19 +341,18 @@ function checkMotionQuiet() {
   }
 }
 
-function setMotion(state, label) {
+function showMotion({ view, label, active }) {
   // Always show the latest report, even when the tracked state stays the same.
-  $('motion', '.status').dataset.state = state;
-  $('motion', '.status-text').textContent =
-    label ?? (state === 'moving' ? 'Moving' : 'Still');
-  // Unknown values only change the label. They must not reset the tracked
-  // state, or every return to 2 after a 4 would count as a new pickup.
-  if (state === 'other' || state === motion.state) return;
-  const previous = motion.state;
-  motion.state = state;
+  $('motion', '.status').dataset.state = view;
+  $('motion', '.status-text').textContent = label;
+  // Unknown values only change the label. Moving and settling both count as
+  // motion, so switching between them does not count as a new pickup.
+  if (active === undefined || active === motion.active) return;
+  const wasActive = motion.active;
+  motion.active = active;
   const now = new Date();
 
-  if (state === 'moving') {
+  if (active) {
     motion.movedAt = now;
     motion.pickups++;
     $('motion', '.pickups').textContent = motion.pickups;
@@ -354,10 +360,10 @@ function setMotion(state, label) {
     log('Started moving', now);
   } else {
     $('motion', '.since').textContent = time(now);
-    if (previous === 'moving' && motion.movedAt) {
+    if (wasActive && motion.movedAt) {
       const seconds = Math.round((now - motion.movedAt) / 1000);
       $('motion', '.duration').textContent = `${seconds} s`;
-      log(`Settled after ${seconds} s`, now);
+      log(`Still again after ${seconds} s`, now);
     } else {
       log('Still', now);
     }

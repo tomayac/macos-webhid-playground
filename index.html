@@ -200,14 +200,15 @@
           <p>
             Vendor usage page <code>0xFF0C</code>, usage <code>0x01</code>,
             5-byte event reports. A report starting with <code>03</code> arrives
-            every 2.5 seconds and ends in <code>01</code> while the laptop is
-            still and <code>02</code> while it moves. Other values, such as
-            <code>04</code>, also occur around motion. A report starting with
-            <code>50</code> marks the change, about a second after it happens.
-            Other report types also arrive and are not yet understood. The
-            descriptor declares report ID 0, which some Chrome versions treat as
-            a real report ID, stripping the first byte into
-            <code>reportId</code>; the page puts it back.
+            every 2.5 seconds and whenever the state changes. Its last byte is
+            <code>01</code> while the laptop is still, <code>04</code> while it
+            is moving right now, and <code>02</code> for a few seconds after
+            motion pauses, before it drops back to <code>01</code>. A report
+            starting with <code>50</code> marks the change, with a non-zero
+            payload when motion starts. Other report types also arrive and are
+            not yet understood. The descriptor declares report ID 0, which some
+            Chrome versions treat as a real report ID, stripping the first byte
+            into <code>reportId</code>; the page puts it back.
           </p>
           <pre class="raw">–</pre>
         </details>

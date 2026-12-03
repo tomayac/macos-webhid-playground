@@ -361,6 +361,12 @@ details p {
   background: var(--still);
 }
 
+/* Settling: it moved a moment ago. Same color as moving, without the pulse. */
+.status[data-state="settling"] .dot {
+  background: var(--moving);
+  opacity: 0.6;
+}
+
 .status[data-state="moving"] .dot {
   background: var(--moving);
   animation: pulse 0.8s ease-in-out infinite;
