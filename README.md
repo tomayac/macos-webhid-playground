@@ -33,7 +33,10 @@ device chooser:
   with byte 4 set to 1 while still and 2 while moving; other values, such as 4,
   also occur around motion. Type `0x50` marks a change, with a non-zero payload
   when motion starts. Other types (`0x02`, `0x1D`, `0x36`) are not yet
-  understood.
+  understood. The report descriptor declares report ID 0 (`85 00`), which HID
+  does not allow. Chrome 159 treats it as a real report ID and moves the first
+  byte into `reportId`, while Chrome 161 delivers the whole report, so the page
+  puts a non-zero `reportId` back in front.
 
 ## Limitations
 

@@ -204,7 +204,10 @@
             still and <code>02</code> while it moves. Other values, such as
             <code>04</code>, also occur around motion. A report starting with
             <code>50</code> marks the change, about a second after it happens.
-            Other report types also arrive and are not yet understood.
+            Other report types also arrive and are not yet understood. The
+            descriptor declares report ID 0, which some Chrome versions treat as
+            a real report ID, stripping the first byte into
+            <code>reportId</code>; the page puts it back.
           </p>
           <pre class="raw">–</pre>
         </details>

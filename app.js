@@ -290,7 +290,20 @@ function onMotionAttach() {
   $('motion', '.status-text').textContent = 'Connected, waiting';
 }
 
-function onMotionReport({ data }) {
+// The cma report descriptor declares report ID 0 (`85 00`), which HID does
+// not allow. Some Chrome versions (Stable 159) then treat the first byte as a
+// report ID and strip it, while others (Canary 161) deliver the whole report.
+// Putting the stripped byte back gives the same 5 bytes in both.
+function wholeReport({ reportId, data }) {
+  if (!reportId) return data;
+  const bytes = new Uint8Array(data.byteLength + 1);
+  bytes[0] = reportId;
+  bytes.set(new Uint8Array(data.buffer, data.byteOffset, data.byteLength), 1);
+  return new DataView(bytes.buffer);
+}
+
+function onMotionReport(event) {
+  const data = wholeReport(event);
   if (data.byteLength < 5) return;
   motion.lastReportAt = performance.now();
   $('motion', '.quiet').hidden = true;
@@ -322,15 +335,16 @@ function checkMotionQuiet() {
 }
 
 function setMotion(state, label) {
-  if (state === motion.state && !label) return;
+  // Always show the latest report, even when the tracked state stays the same.
+  $('motion', '.status').dataset.state = state;
+  $('motion', '.status-text').textContent =
+    label ?? (state === 'moving' ? 'Moving' : 'Still');
+  // Unknown values only change the label. They must not reset the tracked
+  // state, or every return to 2 after a 4 would count as a new pickup.
+  if (state === 'other' || state === motion.state) return;
   const previous = motion.state;
   motion.state = state;
   const now = new Date();
-  const status = $('motion', '.status');
-  status.dataset.state = state;
-  $('motion', '.status-text').textContent =
-    label ?? (state === 'moving' ? 'Moving' : 'Still');
-  if (state === 'other') return;
 
   if (state === 'moving') {
     motion.movedAt = now;
